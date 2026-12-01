@@ -1,93 +1,81 @@
-# 🛒 React E-Commerce Website
+<!-- PORTFOLIO:META:START
+{
+  "order": 3,
+  "title": "React E-Commerce",
+  "subtitle": "Redux storefront with JWT auth & checkout",
+  "timeframe": "March 2026",
+  "span": "1x1",
+  "previewType": "image",
+  "skills": ["React", "Redux Toolkit", "REST APIs", "JWT Auth", "Tailwind CSS"],
+  "techStack": ["React 19", "Redux Toolkit", "React Router 7", "Tailwind CSS v4", "Vite"],
+  "description": [
+    {
+      "label": "Problem",
+      "text": "E-commerce frontends need synchronized auth sessions, catalog filtering, cart updates, and checkout state across protected routes."
+    },
+    {
+      "label": "Outcome",
+      "text": "Built a modular React 19 and Redux Toolkit SPA with JWT persistence, multi-facet product filtering, and end-to-end order checkout."
+    }
+  ],
+  "impactMetric": "4 Redux slices syncing JWT cart & orders",
+  "roleFit": "Frontend / Full-Stack Engineer",
+  "architectureFlow": ["React Router Views", "Redux Toolkit Store", "Async API Modules", "REST + JWT Backend"],
+  "benchmarks": [
+    { "label": "State Store", "value": "Redux Toolkit (4 slices)" },
+    { "label": "Auth Flow", "value": "Bearer JWT via localStorage" },
+    { "label": "Routing", "value": "15 routes (4 JWT-protected)" }
+  ],
+  "schemaSnippet": "export const store = configureStore({\n  reducer: {\n    user: authSlice,\n    productlist: productReducer,\n    cart: cartSlice,\n    order: orderSlice\n  },\n});"
+}
+PORTFOLIO:META:END -->
 
-A full-stack e-commerce web application built using **React**, **Vite**, and **Tailwind CSS**. This project demonstrates modern frontend development practices and UI design principles.
+# React E-Commerce
 
-## 🚀 Features
+> Modular React 19 and Redux Toolkit storefront featuring JWT authentication, catalog filtering, and checkout workflows.
 
-- 🔍 Dynamic product listings
-- 🛒 Add to cart & quantity update
-- 📦 Checkout with address and payment input
-- 🗺️ Map-based shipping location using Leaflet
-- 💻 Responsive UI for desktop and mobile
+## Overview
 
-## 🔧 Tech Stack
+A single-page e-commerce storefront built with React, Redux Toolkit, and Tailwind CSS v4 that connects to a REST backend for user accounts, product discovery, cart persistence, and order placement.
 
-- React
-- Vite
-- Tailwind CSS
-- Leaflet (for maps)
-- React Router
-- Context API or Redux (if you're using one)
+- **The Problem:** Shopping flows break down without a single source of truth linking auth tokens, server-synced cart items, and checkout addresses.
+- **The Solution:** Centralizes state across four Redux Toolkit slices (`user`, `productlist`, `cart`, `order`) with route guards and token-authenticated API thunks.
 
-## 📸 Screenshots
-🛍️ Home Page
+## Key Features
 
-Landing page showcasing featured products, a sleek navbar, and intuitive navigation.
+- **JWT Auth & Route Guards:** Supports sign-up, login, `localStorage` (`jwt_token`) session restoration, and `<Protect>` route wrappers for private pages.
+- **Catalog Filtering & Sorting:** Filters products by backend categories and brands while sorting by rating or price via `CategoryFilter` and `ProductList`.
+- **Product Detail Views:** Displays galleries, ratings, color/size selectors, and add-to-cart actions at `/product/:id`.
+- **Server-Synced Cart:** Creates, updates quantities, deletes items, and clears the cart through authenticated `/cart` endpoints.
+- **Multi-Address Checkout:** Uses `react-hook-form` to add shipping addresses, select saved addresses, choose cash/card payment, and place orders.
+- **Profile & Theme Persistence:** Edits user details and saved addresses on `/myprofile` with persistent light/dark mode toggling in `Navbar`.
 
-![image](https://github.com/user-attachments/assets/305e80b6-f37e-45ed-b698-740ec19623da)
+## Tech Stack & Architecture
 
-🔍 Product Listings
+- **Frontend:** React 19, Vite 6, React Router DOM 7
+- **State & Forms:** Redux Toolkit, React Redux, React Hook Form
+- **Styling & UI:** Tailwind CSS v4 (`@tailwindcss/vite`), Headless UI, Heroicons, Lucide, React Feather, React Icons
+- **API & Tooling:** Fetch REST client, `json-server` (dependency), ESLint 9
 
-Displays available products with filters and category-based sorting.
+```mermaid
+flowchart LR
+  UI[React Pages & Features] --> Router[React Router & Protect Guard]
+  Router --> Store[Redux Toolkit Store]
+  Store --> API[Async API Modules]
+  API --> Backend[REST & JWT Backend :8080 / :3000]
+```
 
-![image](https://github.com/user-attachments/assets/c5622852-de76-4c7a-a57a-15442b1cf2a1)
+- **Feature-First Layout:** Separates domain logic in `src/Features/*` (Auth, Cart, CategoryFilter, ProductList, order) from route shells in `src/Pages/*`.
+- **Unified Store Wiring:** `src/app/store.js` combines `user`, `productlist`, `cart`, and `order` slices and restores sessions on boot in `src/App.jsx`.
+- **Token-Scoped Requests:** `authAPI.js`, `cartApi.js`, and `orderApi.js` inject `Authorization: Bearer <token>` headers from `localStorage`.
 
-![image](https://github.com/user-attachments/assets/fec52688-74cd-4adb-a963-e2c909e07ab6)
+## Run Locally
 
-🛒 Cart Page
+**Prerequisites:** Node.js, npm, and a running backend server on `http://localhost:8080` (`http://localhost:3000` for filtered `/products` queries).
 
-Overview of selected items, quantity management, and total price calculation.
-![image](https://github.com/user-attachments/assets/ce456602-6cf5-44f8-ba74-aca46b98d1c6)
-
-🧾 Checkout Page
-
-Final step where users provide their address, choose a payment method, and confirm the order.
-![image](https://github.com/user-attachments/assets/d9c6cc8d-4234-4c33-9651-1b78dbdb6e4b)
-📍 Map-Based Location Picker
-
-Users can pin their exact location using an interactive map for accurate delivery.
-
-![image](https://github.com/user-attachments/assets/25d06e3e-cd48-45fc-8c0e-dbc0643f52b4)
-
-👤 Profile Page
-
-Users can view and manage their personal details including name, email, and address. This page also allows updates to profile information, enhancing user experience and personalization.
-
-![image](https://github.com/user-attachments/assets/bdc19b67-68d7-4c30-85fc-c2bf9863d156)
-
-📝 Sign Up Page
-
-New users can create an account by providing their name, email, and password. Form includes validation and error handling.
-![image](https://github.com/user-attachments/assets/79a2c606-51e7-4dbe-97f2-a78ade5ca5cb)
-🔑 Sign In Page
-
-Existing users can securely log in using their credentials. Includes “Forgot Password” link and validation feedback.
-
-![image](https://github.com/user-attachments/assets/b81ca66f-3321-4908-b407-fe007b39ef4f)
-📧 Email Verification Page
-
-After registration, users are prompted to verify their email address to activate their account. This ensures security and prevents fake sign-ups.
-![image](https://github.com/user-attachments/assets/e39156e0-78f5-4246-a228-8816dd615641)
-
-
-
-## 📁 Folder Structure
-
-![image](https://github.com/user-attachments/assets/cbcf07a2-983b-40fe-bda7-d0fddf0c6984)
-
-🧑‍💻 How to Run Locally
-
-# Clone the repository
-git clone https://github.com/B1gSmok/React-ecommerce.git
-
-# Navigate into the project directory
+```bash
+git clone https://github.com/paarthjaiswal/React-ecommerce.git
 cd React-ecommerce
-
-# Install all dependencies
 npm install
-
-# Start the development server
 npm run dev
-
-
-
+```
