@@ -1,8 +1,14 @@
 const { User } = require('../model/User');
 const crypto = require('crypto');
-const { sanitizeUser } = require('../services/common');
-const SECRET_KEY = 'SECRET_KEY';
 const jwt = require('jsonwebtoken');
+
+const SECRET_KEY = process.env.JWT_SECRET_KEY || 'SECRET_KEY';
+
+function formatSafeUser(doc) {
+  const userObj = doc.toObject();
+  const { password, salt, _id, __v, ...safeUserData } = userObj;
+  return { ...safeUserData, id: doc._id };
+}
 
 exports.createUser = async (req, res) => {
   try {
@@ -14,27 +20,20 @@ exports.createUser = async (req, res) => {
       32,
       'sha256',
       async function (err, hashedPassword) {
+        if (err) {
+          return res.status(400).json(err);
+        }
         try {
           const user = new User({ ...req.body, password: hashedPassword, salt });
           const doc = await user.save();
-
-          req.login(doc, (err) => {  // this also calls serializer and adds to session
-            if (err) {
-              res.status(400).json(err);
-            } else {
-              const userObj = doc.toObject();
-              const { password, salt, _id, id, __v, ...safeUserData } = userObj;
-              const token = jwt.sign(
-                { id: req.userObj.id, role: req.userObj.role },
-                SECRET_KEY
-              );
-              // Send the clean object. (The cookie is already attached automatically!)
-              res.status(201).json({
-                ...safeUserData,  // Redux uses this
-                token: token         // localStorage saves this
-              });
-            }
-          })
+          const token = jwt.sign(
+            { id: doc._id.toString(), role: doc.role },
+            SECRET_KEY
+          );
+          res.status(201).json({
+            ...formatSafeUser(doc),
+            token,
+          });
         } catch (dbError) {
           res.status(400).json(dbError);
         }
@@ -46,26 +45,22 @@ exports.createUser = async (req, res) => {
 };
 
 exports.loginUser = async (req, res) => {
-  console.log("The Session ID is:", req.sessionID);
-
-  console.log("The Locker Contents:", req.session);
-  const userObj = req.user.toObject();
-  const { password, salt, _id, id, __v, ...safeUserData } = userObj;
   const token = jwt.sign(
-    { id: req.user.id, role: req.user.role },
+    { id: req.user._id.toString(), role: req.user.role },
     SECRET_KEY
   );
   res.status(200).json({
-    ...safeUserData,  // Redux uses this
-    token: token         // localStorage saves this
+    ...formatSafeUser(req.user),
+    token,
   });
 };
+
 exports.checkUse = async (req, res) => {
   if (req.user) {
-    const userObj = req.user.toObject();
-    const { password, salt, _id, id, __v, ...safeUserData } = userObj;
-    res.status(200).json(safeUserData);
-  } else {
-    res.status(401).json({ message: "Not logged in" });
+    const user = await User.findById(req.user.id).select('-password -salt');
+    if (user) {
+      return res.status(200).json(user);
+    }
   }
+  res.status(401).json({ message: 'Not logged in' });
 };

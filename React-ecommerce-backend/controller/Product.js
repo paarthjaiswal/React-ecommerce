@@ -31,8 +31,14 @@ exports.fetchAllProducts = async (req, res) => {
     totalProductsQuery = totalProductsQuery.find({ brand: req.query.brand });
   }
   //TODO : How to get sort on discounted Price not on Actual price
-  if (req.query._sort && req.query._order) {
-    query = query.sort({ [req.query._sort]: req.query._order });
+  if (req.query._sort) {
+    if (req.query._order) {
+      query = query.sort({ [req.query._sort]: req.query._order });
+    } else {
+      const isDesc = req.query._sort.startsWith('-');
+      const sortField = isDesc ? req.query._sort.slice(1) : req.query._sort;
+      query = query.sort({ [sortField]: isDesc ? -1 : 1 });
+    }
   }
 
   const totalDocs = await totalProductsQuery.countDocuments().exec();

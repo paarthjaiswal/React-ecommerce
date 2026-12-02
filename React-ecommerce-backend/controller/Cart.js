@@ -38,7 +38,7 @@ exports.updateCart = async (req, res) => {
   try {
     const cart = await Cart.findByIdAndUpdate(id, req.body, {
       new: true,
-    });
+    }).populate('product');
     res.status(200).json(cart);
   } catch (err) {
     res.status(400).json(err);

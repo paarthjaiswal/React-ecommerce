@@ -1,14 +1,14 @@
+const path = require('path');
 const express = require('express');
-const server = express()
-const mongoose = require('mongoose')
+const server = express();
+const mongoose = require('mongoose');
 const cors = require('cors');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config();
-const session = require('express-session');
 const passport = require('passport');
-const LocalStrategy = require('passport-local').Strategy; 
+const LocalStrategy = require('passport-local').Strategy;
 const { User } = require('./model/User');
 const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
 const JwtStrategy = require('passport-jwt').Strategy;
 const ExtractJwt = require('passport-jwt').ExtractJwt;
 const { isAuth, sanitizeUser } = require('./services/common');
@@ -21,38 +21,45 @@ const authRouter = require('./routes/Auth');
 const cartRouter = require('./routes/Cart');
 const ordersRouter = require('./routes/Order');
 
-const SECRET_KEY = 'SECRET_KEY';
+const SECRET_KEY = process.env.JWT_SECRET_KEY || 'SECRET_KEY';
 const opts = {
-  // This tells Passport: "Look for the token in the Authorization Header"
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: SECRET_KEY,
 };
+
+let cached = global.__mongooseConn;
+if (!cached) {
+  cached = global.__mongooseConn = { conn: null, promise: null };
+}
+
+async function connectDB() {
+  if (cached.conn) return cached.conn;
+  if (!cached.promise) {
+    if (!process.env.MONGODB_URI) {
+      throw new Error('MONGODB_URI environment variable is not defined');
+    }
+    cached.promise = mongoose.connect(process.env.MONGODB_URI).then((m) => m);
+  }
+  cached.conn = await cached.promise;
+  return cached.conn;
+}
+
+server.use(express.json());
 server.use(
-  session({
-    secret: 'keyboard cat',
-    resave: false, // don't save session if unmodified
-    saveUninitialized: false, // don't create session until something stored
+  cors({
+    origin: true,
+    credentials: true,
+    exposedHeaders: ['X-Total-Count'],
   })
 );
+server.use(passport.initialize());
 
-server.use(passport.authenticate('session'));
-server.use(express.json());
-server.use(cors({
-  origin: 'http://localhost:5173', // Your React app's URL
-  credentials: true,
-  exposedHeaders: ['X-Total-Count'] 
-}));
-// 4. The Strategy
 passport.use(
   'local',
-  new LocalStrategy(
-  { usernameField: 'email' },
-  async (email, password, done) => {
+  new LocalStrategy({ usernameField: 'email' }, async (email, password, done) => {
     try {
-      const user = await User.findOne({ email: email }).exec();
-       console.log(user);
-       if (!user) {
-        // done(error, userObject, options)
+      const user = await User.findOne({ email }).exec();
+      if (!user) {
         return done(null, false, { message: 'No such user email' });
       }
       crypto.pbkdf2(
@@ -61,75 +68,66 @@ passport.use(
         310000,
         32,
         'sha256',
-        async function (err, hashedPassword) {
+        function (err, hashedPassword) {
+          if (err) return done(err);
           if (!crypto.timingSafeEqual(user.password, hashedPassword)) {
             return done(null, false, { message: 'invalid credentials' });
-          }else {
-            return done(null, user);
           }
+          return done(null, user);
         }
       );
     } catch (err) {
       return done(err);
     }
-  }
-));
+  })
+);
 
-// 3. JWT Strategy (Runs on protected routes like GET /cart)
 passport.use(
   'jwt',
   new JwtStrategy(opts, async function (jwt_payload, done) {
     try {
-      // The payload contains the ID we packed into the token during login
       const user = await User.findById(jwt_payload.id).exec();
       if (user) {
-        // ✅ SUCCESS: Attach the clean user object to req.user
-        return done(null, sanitizeUser(user)); 
-      } else {
-        return done(null, false);
+        return done(null, sanitizeUser(user));
       }
+      return done(null, false);
     } catch (err) {
       return done(err, false);
     }
   })
 );
-// 5. Serialize: What piece of data goes INTO the session cookie? (Just the ID)
-passport.serializeUser((user, done) => {
-  console.log("new session")
-  console.log(user);
-  const idToSave = user.id || user._id;
-  done(null, idToSave);
-});
 
-// 6. Deserialize: When the cookie comes back, how do we get the full user?
-passport.deserializeUser(async (id, done) => {
+server.use(async (req, res, next) => {
   try {
-    // We take the ID from the cookie, find the user in MongoDB, 
-    // and attach them to the 'req.user' object for our controllers to use.
-    const user = await User.findById(id).exec();
-    done(null, user);
+    await connectDB();
+    next();
   } catch (err) {
-    done(err);
+    console.error('Database connection failed:', err);
+    res.status(500).json({ message: 'Database connection failed' });
   }
 });
-mongoose.connect(process.env.MONGODB_URI)
-.then(() => console.log("✅ Successfully connected to MongoDB!"))
-.catch((err) => console.error("❌ Database connection failed:", err));
 
+server.get('/api', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
+server.use('/api/products', productsRouter.router);
+server.use('/api/categories', categoriesRouter.router);
+server.use('/api/brands', brandsRouter.router);
+server.use('/api/users', isAuth(), usersRouter.router);
+server.use('/api/auth', authRouter.router);
+server.use('/api/cart', isAuth(), cartRouter.router);
+server.use('/api/orders', isAuth(), ordersRouter.router);
 
-server.get('/',(rwq,res)=>{
-    res.json({status : 'lol'})
-})
+if (require.main === module) {
+  const PORT = process.env.PORT || 8080;
+  connectDB()
+    .then(() => console.log('Successfully connected to MongoDB!'))
+    .catch((err) => console.error('Database connection failed:', err));
 
-server.listen(8080,()=> {
-    console.log("server staterd at port 8080")
-  })
+  server.listen(PORT, () => {
+    console.log(`server started at port ${PORT}`);
+  });
+}
 
-  server.use('/products', productsRouter.router);
-  server.use('/categories', categoriesRouter.router)
-  server.use('/brands', brandsRouter.router)
-  server.use('/users',isAuth(), usersRouter.router)
-  server.use('/auth', authRouter.router)
-  server.use('/cart',isAuth(), cartRouter.router)
-  server.use('/orders',isAuth(), ordersRouter.router)
+module.exports = server;

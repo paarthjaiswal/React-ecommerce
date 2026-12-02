@@ -1,10 +1,12 @@
+import { API_BASE_URL } from '../../config/api';
+
 // ✅ Helper function to grab the token
 const getToken = () => localStorage.getItem('jwt_token');
 
 export function createOrder(order) {
   return new Promise(async (resolve, reject) => {
     try {
-      const response = await fetch('http://localhost:8080/orders', {
+      const response = await fetch(`${API_BASE_URL}/orders`, {
         method: 'POST',
         body: JSON.stringify(order),
         headers: { 
@@ -25,7 +27,7 @@ export function fetchOrdersByUser() {
   return new Promise(async (resolve, reject) => {
     try {
       // ✅ Hit the new /own route
-      const response = await fetch('http://localhost:8080/orders/own', {
+      const response = await fetch(`${API_BASE_URL}/orders/own`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${getToken()}` // ✅ Token attached
@@ -42,7 +44,7 @@ export function fetchOrdersByUser() {
 export function updateOrder(order) {
   return new Promise(async (resolve, reject) => {
     try {
-      const response = await fetch('http://localhost:8080/orders/' + order.id, {
+      const response = await fetch(`${API_BASE_URL}/orders/` + order.id, {
         method: 'PATCH',
         body: JSON.stringify(order),
         headers: { 
@@ -61,7 +63,7 @@ export function updateOrder(order) {
 export function deleteOrder(orderId) {
   return new Promise(async (resolve, reject) => {
     try {
-      const response = await fetch('http://localhost:8080/orders/' + orderId, {
+      const response = await fetch(`${API_BASE_URL}/orders/` + orderId, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

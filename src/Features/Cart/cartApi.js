@@ -1,10 +1,12 @@
+import { API_BASE_URL } from '../../config/api';
+
 // ✅ Tiny helper to keep the code perfectly clean
 const getToken = () => localStorage.getItem('jwt_token');
 
 export function addtoCart(data) {
   return new Promise(async (resolve, reject) => {
     try {
-      const res = await fetch('http://localhost:8080/cart/', {
+      const res = await fetch(`${API_BASE_URL}/cart/`, {
         method: 'POST',
         body: JSON.stringify(data),
         headers: {
@@ -21,7 +23,7 @@ export function addtoCart(data) {
 export function getCartbyuser() {
   return new Promise(async (resolve, reject) => {
     try {
-      const res = await fetch(`http://localhost:8080/cart/usercart`, {
+      const res = await fetch(`${API_BASE_URL}/cart/usercart`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${getToken()}` 
@@ -41,7 +43,7 @@ export function getCartbyuser() {
 export function updateCart(item) {
   return new Promise(async (resolve, reject) => {
     try {
-      const res = await fetch(`http://localhost:8080/cart/${item.id}`, {
+      const res = await fetch(`${API_BASE_URL}/cart/${item.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ quantity: item.quantity }),
         headers: {
@@ -59,7 +61,7 @@ export function updateCart(item) {
 export function deleteCartItem(itemId) {
   return new Promise(async (resolve, reject) => {
     try {
-      const res = await fetch(`http://localhost:8080/cart/${itemId}`, {
+      const res = await fetch(`${API_BASE_URL}/cart/${itemId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -78,7 +80,7 @@ export function clearCart() {
   return new Promise(async (resolve, reject) => {
     try {
       // ✅ Hit the clean URL
-      const res = await fetch(`http://localhost:8080/cart/clear`, {
+      const res = await fetch(`${API_BASE_URL}/cart/clear`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

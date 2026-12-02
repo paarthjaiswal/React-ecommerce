@@ -1,8 +1,10 @@
+import { API_BASE_URL } from '../../config/api';
+
 const getToken = () => localStorage.getItem('jwt_token');
 export function creatuser(data) {
-  return new Promise(async (resolve) => {
+  return new Promise(async (resolve, reject) => {
     try {
-      const res = await fetch('http://localhost:8080/auth/signup', {
+      const res = await fetch(`${API_BASE_URL}/auth/signup`, {
         method: 'POST',
         body: JSON.stringify(data),
         headers: {
@@ -34,7 +36,7 @@ export function checkUser(data) {
   return new Promise(async (resolve, reject) => {
     try {
       // 1. Send a POST request with the data attached to the body
-      const response = await fetch('http://localhost:8080/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -72,7 +74,7 @@ export function updateUser(update) {
   return new Promise(async (resolve,reject) => {
    try {
       // ✅ Hit the clean '/own' route exactly as it is!
-      const response = await fetch('http://localhost:8080/users/own', {
+      const response = await fetch(`${API_BASE_URL}/users/own`, {
         method: 'PATCH',
         // 'update' contains the new addresses array you dispatched
         body: JSON.stringify(update), 
@@ -115,7 +117,7 @@ export function checkAuth() {
       }
 
       // If there IS a token, ask the backend who it belongs to!
-      const response = await fetch('http://localhost:8080/users/own', {
+      const response = await fetch(`${API_BASE_URL}/users/own`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`

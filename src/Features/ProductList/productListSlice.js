@@ -1,5 +1,6 @@
 import { fetchalldata, fetchbyfilter , fetchbrands , fetchcatagories,fetchproductbyid} from "./productApi";
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { API_BASE_URL } from '../../config/api';
 
 // 1. Define the Async Thunk to fetch products from your local server
 export const fetchProducts = createAsyncThunk(
@@ -30,7 +31,7 @@ export const fetchProductbyfilter = createAsyncThunk(
     }
 
     
-    const queryString = `http://localhost:3000/products?${params.toString()}`;
+    const queryString = `${API_BASE_URL}/products?${params.toString()}`;
     console.log("Final API URL:", queryString); 
 
     const response = await fetch(queryString);

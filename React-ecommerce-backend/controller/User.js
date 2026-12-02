@@ -2,9 +2,9 @@
 const { User } = require('../model/User');
 
 exports.fetchUserById = async (req, res) => {
-  const id = req.user.id; 
+  const id = req.user.id;
   try {
-    const user = await User.findById(id);
+    const user = await User.findById(id).select('-password -salt');
     res.status(200).json(user);
   } catch (err) {
     res.status(400).json(err);
@@ -12,9 +12,10 @@ exports.fetchUserById = async (req, res) => {
 };
 
 exports.updateUser = async (req, res) => {
-  const id = req.user.id; 
+  const id = req.user.id;
   try {
-    const user = await User.findByIdAndUpdate(id, req.body, { new: true });
+    const { password, salt, ...safeUpdate } = req.body;
+    const user = await User.findByIdAndUpdate(id, safeUpdate, { new: true }).select('-password -salt');
     res.status(200).json(user);
   } catch (err) {
     res.status(400).json(err);
