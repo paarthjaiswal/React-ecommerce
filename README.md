@@ -5,7 +5,7 @@
   "subtitle": "Redux storefront with JWT auth & checkout",
   "timeframe": "March 2026",
   "span": "1x1",
-  "previewType": "image",
+  "previewType": "iframe",
   "skills": ["React", "Redux Toolkit", "REST APIs", "JWT Auth", "Tailwind CSS"],
   "techStack": ["React 19", "Redux Toolkit", "React Router 7", "Tailwind CSS v4", "Vite"],
   "description": [
